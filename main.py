@@ -41,8 +41,7 @@ nouns = [n for n in nouns if len(n)>=2 ]
 # 불용어 제거
 # --------------------------------
 stopwords = open("stopwords.txt", encoding="utf-8").read().splitlines()
-tokens = okt.morphs(clean_text)
-result = [word for word in tokens if word not in stopwords]
+result = [word for word in nouns if word not in stopwords]
 # print(result)
 
 # --------------------------------
@@ -96,41 +95,84 @@ plt.imshow(wordcloud, interpolation="bilinear")
 # 축 눈금을 제거합니다.
 plt.axis("off")
 # 제목을 설정합니다.
-plt.title("워드클라우드", fontsize=10)
-# 그래프를 출력합니다.
+plt.title("wordcloud", fontsize=10)
+# 파일로 저장합니다.
+plt.savefig("wordcloud.png", dpi=150, bbox_inches='tight')
 plt.show()
 
 # --------------------------------
-# 상위 20개 단어 시각화
+# 상위 20개 단어 막대그래프
 # --------------------------------
-# 상위 20개 단어를 출력
+top20 = word_freq_seq.head(20)
+
+plt.figure(figsize=(12, 6))
+plt.rcParams['font.family'] = 'Malgun Gothic'
+top20.plot(kind='bar', color='steelblue', edgecolor='white')
+plt.title("상위 20개 핵심 단어 빈도", fontsize=14)
+plt.xlabel("단어", fontsize=11)
+plt.ylabel("빈도수", fontsize=11)
+plt.xticks(rotation=45, ha='right')
+plt.tight_layout()
+# 파일로 저장합니다.
+plt.savefig("top20_words.png", dpi=150, bbox_inches='tight')
+plt.show()
+
 print("\n상위 단어:")
-print(word_freq_seq.head(20))
+print(top20)
 
 # --------------------------------
-# 결과 분석 보고서 작성
+# 결과 분석 보고서 작성 (MD 파일 생성) - report.md 참고
 # --------------------------------
-#워드 클라우드 : wordcloud.png
+top1_word, top1_count = list(word_freq.items())[0]
+top2_word, top2_count = list(word_freq.items())[1]
+top3_word, top3_count = list(word_freq.items())[2]
 
-# 상위 20 단어:
-# 군집       85
-# 데이터      85
-# 점        58
-# 은        43
-# 는        40
-# 이다       40
-# 중심       39
-# 거리       36
-# 클러스터링    32
-# 페이지      31
-# 학습       26
-# 분석       21
-# 도        20
-# 적        20
-# 화        20
-# 계산       19
-# 비지       18
-# 한다       18
-# 알고리즘     16
-# 특성       16
-# dtype: int64
+top20_table = "\n".join(
+    f"| {rank} | {word} | {count} |"
+    for rank, (word, count) in enumerate(list(word_freq.items())[:20], 1)
+)
+
+report = f"""# 텍스트 분석 보고서
+
+## 1. 분석 개요
+
+| 항목 | 내용 |
+|------|------|
+| 분석 대상 | 7_머신러닝_비지도학습알고리즘.pdf |
+| 분석 도구 | KoNLPy (Okt), PyTorch, pandas |
+| 분석 방법 | 형태소 분석 → 불용어 제거 → PyTorch Tensor 빈도 계산 |
+| 전체 토큰 수 | {len(result):,}개 |
+| 고유 단어 수 | {len(vocab):,}개 |
+| 추출된 명사 수 | {len(nouns):,}개 |
+
+---
+
+## 2. 워드클라우드
+
+![워드클라우드](wordcloud.png)
+
+---
+
+## 3. 상위 20개 핵심 단어 빈도
+
+![상위 20개 단어 빈도 막대그래프](top20_words.png)
+
+| 순위 | 단어 | 빈도수 |
+|------|------|--------|
+{top20_table}
+
+---
+
+## 4. 분석 결과 해석
+
+가장 많이 등장한 단어는 **'{top1_word}'**(#{top1_count}회), **'{top2_word}'**(#{top2_count}회), **'{top3_word}'**(#{top3_count}회) 순으로,
+이 문서는 **{top1_word}** 및 **{top2_word}** 개념을 중심으로 한 비지도 학습 알고리즘을 다루고 있음을 알 수 있습니다.
+
+특히 '클러스터링', '중심', '거리' 등의 단어가 상위에 위치하는 점에서,
+**K-Means 등 군집화(Clustering) 알고리즘**이 문서의 핵심 주제임을 확인할 수 있습니다.
+"""
+
+with open("report.md", "w", encoding="utf-8") as f:
+    f.write(report)
+
+print("\n✅ report.md, wordcloud.png, top20_words.png 저장 완료")
